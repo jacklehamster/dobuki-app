@@ -31,6 +31,9 @@ const actions = {
   },
   "place/leave": async (a) => { await buddy.stop(); buddy.forget(); places.leave(a.id); },
   "place/press": async (a) => { await places.press(a.id, a.key); },
+  "place/choose": async (a) => { await places.choose(a.id, a.label); },
+  // What each place shows now. One that does not answer is not a problem to tell each time.
+  screens: async () => ({ screens: Object.fromEntries((await Promise.all(places.list().map(async (p) => [p.id, await places.screen(p.id).catch(() => null)]))).filter(([, s]) => s)) }),
   "chatgpt/start": async () => ({ to: ai.start(`${HOME}/auth/callback`) }),
   "chatgpt/leave": async (a) => { await buddy.stop(); buddy.forget(); return { ended: await ai.leave(!!a.other) }; },
   models: async () => ({ models: await ai.models() }),

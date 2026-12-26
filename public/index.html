@@ -27,10 +27,22 @@ select{min-height:36px;padding:4px 8px;font-size:15px;background:var(--card);max
 input{width:100%;min-height:44px;padding:8px 12px;background:var(--bg)}
 .place{padding:12px 0}
 .place+.place{border-top:1px solid var(--line)}
-.key{min-width:48px;padding:8px 10px}
 summary{cursor:pointer;min-height:32px;padding:4px 0}
-textarea{width:100%;min-height:76px;padding:10px 12px;background:var(--bg);resize:vertical}
-#log{list-style:none;margin:16px 0 0;padding:0}
+textarea{width:100%;min-height:64px;padding:10px 12px;background:var(--bg);resize:vertical}
+header{display:flex;justify-content:space-between;align-items:center}
+#gear{border:0;font-size:24px;min-width:44px;padding:0;color:var(--soft)}
+#now>div{margin-top:28px}
+#now h2{font-size:24px;line-height:1.25;text-align:center;margin:0 0 16px;overflow-wrap:anywhere}
+.choices{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.choices button{min-height:84px;font-size:19px;line-height:1.25;border-radius:14px;border-width:2px;background:var(--card);overflow-wrap:anywhere}
+.choices button:hover:enabled{border-color:var(--ink)}
+.choices .picked{background:var(--go);color:var(--go-ink);opacity:1}
+.keys{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.keys button{min-width:72px;min-height:60px;font-size:24px;background:var(--card)}
+#said{margin:20px 0 0;text-align:center}
+#talk{margin-top:28px}#talk .row{margin-top:8px}
+#settings{width:min(560px,calc(100vw - 24px));max-width:none}
+#log{list-style:none;margin:8px 0 0;padding:0}
 #log li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
 #log .you{font-weight:600}
 #log .remote{color:var(--on)}
@@ -47,45 +59,48 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </head>
 <body>
 <main>
-  <h1>Dobuki</h1>
-  <p class="soft" data-fr="Relie ta télé ou autre chose de Dobuki, et ChatGPT réagit à ce qui s’y passe. Garde ce programme ouvert.">Connect your TV or anything else Dobuki, and ChatGPT reacts to what happens there. Keep this program running.</p>
+  <header><h1>Dobuki</h1><button id="gear" aria-haspopup="dialog" hidden>⚙</button></header>
   <p id="trouble" role="alert" hidden></p>
 
-  <section>
-    <h2 data-fr="1. Où ?">1. Where?</h2>
-    <div id="places"></div>
-    <details><summary class="soft" data-fr="Ajouter autre chose">Add something else</summary>
-      <div class="row" style="margin-top:8px"><div><label for="address" class="soft" data-fr="Adresse d’un jeu ou d’un site Dobuki qui accepte l’app">Address of a Dobuki game or site that accepts the app</label>
-        <input id="address" placeholder="….dobuki.net" autocapitalize="off" spellcheck="false"></div>
-      <button id="add" data-fr="Relier">Connect</button></div>
-    </details>
-  </section>
+  <div id="setup">
+    <section id="ask-place">
+      <div id="known"></div>
+    </section>
+    <section id="ask-ai">
+      <div class="row"><div><h2 data-fr="Ajoute ChatGPT">Add ChatGPT</h2>
+        <p class="soft" data-fr="Il réagit à tes choix. Il faut un abonnement payant (Go, Plus, Pro ou Business).">It reacts to your choices. You need a paid plan (Go, Plus, Pro or Business).</p></div>
+        <button id="ai-start" class="go">Continue with ChatGPT</button></div>
+      <button id="ai-other" class="link" data-fr="Utiliser un autre compte" hidden>Use another account</button>
+    </section>
+  </div>
 
-  <section>
+  <div id="now"></div>
+  <p id="said" aria-live="polite" hidden></p>
+
+  <div id="talk" hidden>
+    <textarea id="text" maxlength="4000" rows="2"></textarea>
     <div class="row">
-      <div><h2>2. ChatGPT</h2>
-        <p class="soft" id="ai-text"></p></div>
-      <button id="ai-start" class="go">Continue with ChatGPT</button>
-    </div>
-    <div id="ai-in" class="row" hidden style="margin-top:10px">
-      <div><label class="soft"><span data-fr="Modèle">Model</span> <select id="model"></select></label></div>
-      <span><a class="soft" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener" data-fr="Gérer l’utilisation">Manage usage</a>
-      <button id="ai-leave" class="link" data-fr="Déconnecter">Sign out</button></span>
-    </div>
-    <button id="ai-other" class="link" data-fr="Utiliser un autre compte" hidden>Use another account</button>
-  </section>
-
-  <section id="talk" hidden>
-    <label for="text"><h2 data-fr="Demande quelque chose">Ask for something</h2></label>
-    <textarea id="text" maxlength="4000" style="margin-top:10px"></textarea>
-    <div class="row" style="margin-top:8px">
       <p id="doing" class="soft" role="status"></p>
       <span><button id="stop" data-fr="Arrêter" hidden>Stop</button>
       <button id="send" class="go" data-fr="Envoyer">Send</button></span>
     </div>
-    <ul id="log" aria-live="polite"></ul>
-  </section>
+  </div>
 </main>
+<dialog id="settings">
+  <div class="row"><h2 data-fr="Réglages">Settings</h2><button id="close" class="link" data-fr="Fermer">Close</button></div>
+  <div id="places"></div>
+  <details><summary class="soft" data-fr="Relier autre chose">Connect something else</summary>
+    <label for="address" class="soft" data-fr="Adresse d’un jeu ou d’un site Dobuki qui accepte l’app">Address of a Dobuki game or site that accepts the app</label>
+    <div class="row"><div><input id="address" placeholder="….dobuki.net" autocapitalize="off" spellcheck="false"></div>
+    <button id="add" data-fr="Relier">Connect</button></div>
+  </details>
+  <div id="ai-in" class="place" hidden>
+    <div class="row"><div><h2>ChatGPT</h2><p class="soft" id="ai-text"></p></div><button id="ai-leave" class="link" data-fr="Déconnecter">Sign out</button></div>
+    <div class="row"><label class="soft"><span data-fr="Modèle">Model</span> <select id="model"></select></label>
+    <a class="soft" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener" data-fr="Gérer l’utilisation">Manage usage</a></div>
+  </div>
+  <details class="place"><summary class="soft" data-fr="Historique">History</summary><ul id="log"></ul></details>
+</dialog>
 <dialog id="welcome">
   <h2 data-fr="Tu utilises ton abonnement ChatGPT">You're using your ChatGPT plan</h2>
   <p style="margin-top:10px" data-fr="Les demandes faites ici comptent dans ton abonnement ChatGPT. Tu peux fixer une limite pour cette app dans les réglages de ChatGPT.">Requests made here use your ChatGPT plan. You can set a limit for this app in ChatGPT settings.</p>
@@ -94,6 +109,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <script type="module">
 const $ = (id) => document.getElementById(id), fr = /^fr/i.test(navigator.language), L = (en, f) => (fr ? f : en);
 if (fr) { document.documentElement.lang = "fr"; for (const e of document.querySelectorAll("[data-fr]")) e.textContent = e.dataset.fr; }
+$("gear").title = L("Settings", "Réglages"); $("gear").setAttribute("aria-label", $("gear").title); $("text").setAttribute("aria-label", L("Ask for something", "Demande quelque chose"));
 $("text").placeholder = L("Make me a 5-question quiz about space", "Fais-moi un quiz de 5 questions sur l’espace");
 
 const TROUBLE = {
@@ -102,6 +118,7 @@ const TROUBLE = {
   place_signin: L("No longer connected. Connect it again.", "Plus relié. Relie-le de nouveau."),
   place_refused: L("Not connected: you cancelled.", "Pas relié : tu as annulé."),
   place_state: L("That page was too old. Click “Connect” again.", "Cette page était trop vieille. Clique encore sur « Relier »."),
+  place_changed: L("The screen has changed. Pick again.", "L’écran a changé. Choisis encore."),
   place_away: L("No answer. Is it open?", "Pas de réponse. Est-ce que c’est bien ouvert ?"),
   place_failed: L("It did not answer as expected.", "Ça n’a pas répondu comme prévu."),
   chatgpt_signin: L("ChatGPT asks you to sign in again.", "ChatGPT demande de te reconnecter."),
@@ -133,30 +150,28 @@ async function act(path, body = {}) {
   return a;
 }
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
-let listed = "";
+let listed = "", here = [];
 async function refresh() {
   let s;
   try { s = await (await fetch("/status")).json(); } catch { return trouble("gone"); }
-  $("places").replaceChildren(...s.places.map((p) => {
-    const row = el("div", "row place"), name = el("div");
-    name.append(el("h2", "", p.name), el("p", "soft", L("Connected.", "Relié.")));
-    const keys = el("span");
-    p.keys.forEach((sign, key) => { const b = el("button", "key", sign); b.onclick = () => act("place/press", { id: p.id, key }); keys.append(b, " "); });
-    const out = el("button", "link", L("Disconnect", "Déconnecter"));
-    out.onclick = async () => { await act("place/leave", { id: p.id }); refresh(); };
-    row.append(name, keys, out);
-    return row;
-  }), ...s.known.map((k) => {
-    const row = el("div", "row place"), name = el("div"), b = el("button", "go", L("Connect", "Relier"));
-    name.append(el("h2", "", k.name), el("p", "soft", L(k.help.en, k.help.fr)));
-    b.onclick = () => connect(k.address);
-    row.append(name, b);
-    return row;
-  }));
+  here = s.places;
   const c = s.chatgpt;
-  $("ai-text").textContent = c.ready ? L("Using ChatGPT plan", "Abonnement ChatGPT utilisé") + (c.email ? ` · ${c.email}` : "") : L("You need a paid plan (Go, Plus, Pro or Business).", "Il faut un abonnement payant (Go, Plus, Pro ou Business).");
-  $("ai-start").hidden = c.ready; $("ai-in").hidden = !c.ready; $("ai-other").hidden = c.ready || !c.known;
+  $("places").replaceChildren(...s.places.map((p) => {
+    const row = el("div", "row place"), out = el("button", "link", L("Disconnect", "Déconnecter"));
+    out.onclick = async () => { await act("place/leave", { id: p.id }); refresh(); };
+    row.append(el("h2", "", p.name), out);
+    return row;
+  }), ...(s.places.length ? s.known.map(offer) : []));
+  $("known").replaceChildren(...s.known.map(offer));
+  // One step at a time, and then neither.
+  $("ask-place").hidden = !!s.places.length;
+  $("ask-ai").hidden = !s.places.length || c.ready;
+  $("gear").hidden = !s.places.length && !c.ready;
+  if ($("gear").hidden) $("settings").close();
+  $("ai-text").textContent = L("Using ChatGPT plan", "Abonnement ChatGPT utilisé") + (c.email ? ` · ${c.email}` : "");
+  $("ai-in").hidden = !c.ready; $("ai-other").hidden = !c.known;
   $("talk").hidden = !(s.places.length && c.ready);
+  look();
   if (c.ready && listed !== c.email + "!") {
     listed = c.email + "!";
     const m = await act("models");
@@ -168,12 +183,74 @@ async function refresh() {
   }
   if (!c.ready) listed = "";
 }
+const offer = (k) => {
+  const row = el("div", "row place"), name = el("div"), b = el("button", "go", L("Connect", "Relier"));
+  name.append(el("h2", "", k.name), el("p", "soft", L(k.help.en, k.help.fr)));
+  b.onclick = () => connect(k.address);
+  row.append(name, b);
+  return row;
+};
+
+// ---------- the middle of the page follows what the places show ----------
+let shown = "", timer, looking = false, again = false, lively = 0, busy = false;
+async function look() {
+  clearTimeout(timer);
+  if (looking) { again = true; return; }
+  if (!here.length) { shown = ""; $("now").replaceChildren(); return; }
+  if (document.hidden) return;
+  looking = true;
+  let a = null;
+  try { a = await (await fetch("/screens", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json(); } catch { /* "gone" is told by the events */ }
+  looking = false;
+  if (a && a.screens) draw(a.screens);
+  if (again) { again = false; return look(); }
+  // Often while something is going on, seldom otherwise.
+  const close = busy || Date.now() - lively < 120e3 || $("now").querySelector(".choices");
+  timer = setTimeout(look, close ? 3000 : 15000);
+}
+const soon = () => { lively = Date.now(); clearTimeout(timer); timer = setTimeout(look, 300); };
+function draw(screens) {
+  const next = JSON.stringify(screens);
+  if (next === shown) return; // what is under a finger must not move
+  shown = next;
+  $("now").replaceChildren(...here.filter((p) => screens[p.id]).map((p) => {
+    const s = screens[p.id], box = el("div");
+    if (here.length > 1) box.append(el("p", "soft", p.name));
+    if (s.off) { box.append(el("h2", "", L("Your TV is off, or on another page.", "Ta télé est éteinte, ou sur une autre page."))); return box; }
+    if (s.title && (s.choices.length || s.keys.length)) box.append(el("h2", "", s.title));
+    if (s.choices.length) {
+      const all = el("div", "choices");
+      for (const label of s.choices) {
+        const b = el("button", "", label);
+        b.onclick = async () => {
+          for (const x of all.children) x.disabled = true;
+          b.className = "picked";
+          await act("place/choose", { id: p.id, label });
+          shown = ""; soon();
+        };
+        all.append(b);
+      }
+      box.append(all);
+    }
+    if (s.keys.length) {
+      const keys = el("div", "keys"), names = [L("Pause", "Pause"), L("Play", "Lecture"), L("Next", "Suivant"), L("Home", "Accueil")];
+      for (const n of s.keys) { const b = el("button", "", p.keys[n]); b.title = names[n] || ""; b.setAttribute("aria-label", b.title); b.onclick = async () => { await act("place/press", { id: p.id, key: n }); soon(); }; keys.append(b); }
+      box.append(keys);
+    }
+    return box;
+  }));
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lively = Date.now(); look(); } });
+document.addEventListener("pointerdown", () => { lively = Date.now(); });
+
 function doing(d) {
+  busy = d === "thinking"; soon();
+  if (busy) $("said").hidden = true;
   $("doing").className = d === "idle" ? "soft" : "on";
   $("doing").textContent = { thinking: L("Working on it…", "J’y travaille…"), listening: L("Watching what happens", "J’attends tes choix") }[d] || "";
   $("stop").hidden = d === "idle";
 }
-let top = 0;
+let top = 0, live = false; // not live: what happened before this page was opened
 function line(e) {
   if (e.n <= top) return;
   top = e.n;
@@ -189,10 +266,17 @@ function line(e) {
   li.className = cls; li.textContent = text;
   $("log").prepend(li);
   while ($("log").children.length > 100) $("log").lastChild.remove();
+  // The page keeps only the last words; the rest is in the history.
+  if (live && (e.said || e.note)) { $("said").textContent = text; $("said").hidden = false; }
+  if (live && e.trouble) trouble(e.trouble, e.detail);
+  if (e.used || e.event) soon();
   if (e.trouble) refresh();
 }
 const go = async (path) => { const a = await act(path); if (a) location.href = a.to; };
-async function connect(address) { const a = await act("place/start", { address }); if (!a) return; if (a.to) location.href = a.to; else { $("address").value = ""; refresh(); } }
+async function connect(address) { const a = await act("place/start", { address }); if (!a) return; if (a.to) location.href = a.to; else { $("address").value = ""; $("settings").close(); refresh(); } }
+$("gear").onclick = () => $("settings").showModal();
+$("close").onclick = () => $("settings").close();
+$("settings").onclick = (e) => { if (e.target === $("settings")) $("settings").close(); };
 $("add").onclick = () => connect($("address").value);
 $("address").onkeydown = (e) => { if (e.key === "Enter") $("add").click(); };
 $("ai-start").onclick = () => go("chatgpt/start");
@@ -201,12 +285,12 @@ $("ai-other").onclick = async () => { await act("chatgpt/leave", { other: true }
 $("model").onchange = () => act("model", { id: $("model").value });
 $("got").onclick = () => { localStorage.setItem("welcomed", "1"); $("welcome").close(); };
 $("stop").onclick = () => act("stop");
-$("send").onclick = async () => { const text = $("text").value.trim(); if (!text) return; if (await act("say", { text })) $("text").value = ""; };
+$("send").onclick = async () => { const text = $("text").value.trim(); if (!text) return; if (await act("say", { text })) { $("text").value = ""; } };
 $("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("send").click(); } };
 const asked = new URLSearchParams(location.search).get("trouble");
 if (asked) { trouble(asked); history.replaceState(null, "", "/"); }
 const events = new EventSource("/events");
-events.onmessage = (m) => { const e = JSON.parse(m.data); if (e.doing) doing(e.doing); else line(e); };
+events.onmessage = (m) => { const e = JSON.parse(m.data); if (e.doing) { doing(e.doing); live = true; } else line(e); };
 events.onerror = () => trouble("gone");
 events.onopen = () => { if ($("trouble").textContent === TROUBLE.gone) trouble(""); };
 refresh();

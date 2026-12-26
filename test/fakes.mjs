@@ -59,7 +59,7 @@ export async function fakeOpenAI(think, { name = "Model One", port } = {}) {
 }
 
 export async function fakePlace({ tools = ["show_choices", "see_screen"], waits = "wait_for_viewer", name = "Dobuki TV", open = false } = {}) {
-  const seen = { calls: [], deeds: [], waiting: null, away: false, token: "t".repeat(8) };
+  const seen = { calls: [], deeds: [], waiting: null, away: false, status: { screen: "home" }, token: "t".repeat(8) };
   let flow = null, url = "";
   const server = createServer(async (req, res) => {
     const u = new URL(req.url, url), body = await read(req);
@@ -77,7 +77,9 @@ export async function fakePlace({ tools = ["show_choices", "see_screen"], waits 
     if (m.method === "tools/list") return reply({ tools: [...tools, ...(waits ? [waits] : [])].map((name) => ({ name, description: name, inputSchema: { type: "object", properties: {} } })) });
     const { name: tool, arguments: a } = m.params, text = (o) => ({ type: "text", text: JSON.stringify(o) });
     if (tool !== waits) {
+      if (tool === "tv_status") return reply({ content: [text({ ok: true, tv: "on", ...seen.status, tv_updated: seen.news })] });
       seen.calls.push({ name: tool, a });
+      if (a.option && !(seen.status.options || []).includes(a.option)) return reply({ content: [text({ ok: false, error: "No single option matches" })], isError: true });
       return reply({ content: tool === "see_screen" ? [text({ ok: true }), { type: "image", data: "AAAA", mimeType: "image/jpeg" }] : [text({ ok: true })] });
     }
     if (seen.away) return reply({ content: [text({ ok: false, error: "The TV is off" })], isError: true });

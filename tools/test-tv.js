@@ -14,6 +14,8 @@ const TOOLS = [
   { name: "show_choices", description: "Show a question and cards. The viewer picks one.", inputSchema: { type: "object", required: ["title", "options"], properties: { title: text("The question"), options: { type: "array", items: { type: "object", required: ["label"], properties: { label: text("On the card") } } } } } },
   { name: "show_message", description: "Show a short text.", inputSchema: { type: "object", required: ["text"], properties: { text: text("The text") } } },
   { name: "tv_control", description: "Go back to the home screen.", inputSchema: { type: "object", required: ["action"], properties: { action: { type: "string", enum: ["home", "pause", "resume", "next"] } } } },
+  { name: "whats_on", description: "For the app's page: what is on screen.", inputSchema: { type: "object", properties: {} } },
+  { name: "choose", description: "For the app's page: pick a card.", inputSchema: { type: "object", properties: { choice: text("Its label") } } },
   { name: "wait_for_event", description: "Wait for the viewer.", inputSchema: { type: "object", properties: { seconds: { type: "integer" } } } },
 ];
 
@@ -47,6 +49,12 @@ export function testTV(port = 0) {
     if (m.method === "tools/list") return reply({ tools: TOOLS });
     const { name, arguments: a = {} } = m.params || {};
     if (name === "wait_for_event") return reply({ content: [{ type: "text", text: JSON.stringify(await wait(Math.min(50, a.seconds || 45), res)) }] });
+    if (name === "whats_on") return reply({ content: [{ type: "text", text: JSON.stringify({ title: screen === HOME ? "" : screen.title, choices: screen.options || [] }) }] });
+    if (name === "choose") {
+      const there = (screen.options || []).includes(a.choice);
+      if (there) pick(a.choice);
+      return reply({ content: [{ type: "text", text: JSON.stringify({ ok: there }) }], isError: !there });
+    }
     seen.calls.push({ name, a });
     if (name === "show_choices") show({ title: String(a.title), options: (a.options || []).map((o) => String(o.label)) });
     else if (name === "show_message") show({ title: String(a.text) });

@@ -14,6 +14,8 @@ This is a first version (0.1).
 4. **Continue with ChatGPT.** You need a paid plan (Go, Plus, Pro or Business).
 5. Ask for something. Keep the program running while you use it.
 
+The page changes with what is on the TV: big buttons when there is a choice to make, player keys during a video. These work without ChatGPT, and for menus that another AI put there. Connections and history are behind ⚙.
+
 On a Mac, the first time, you may have to allow `start-mac.command` in System Settings, Privacy & Security.
 
 ## Try it without a TV, or without a plan
@@ -52,6 +54,8 @@ A place is an [MCP](https://modelcontextprotocol.io) server over HTTP, at an add
 ```
 
 `event` is anything that describes what happened. `"answer": false` shows it in the app without waking ChatGPT. `"person": false` means that nobody did it: after three in a row, the app stops. `{}` means that nothing happened.
+
+- To let the app's page become its remote, it offers two more tools, which ChatGPT does not see. **`whats_on`** answers `{ "title": "Your move?", "choices": ["Castle", "Attack"] }`, and the page shows them as big buttons (`"choices": []` when there is nothing to choose). **`choose`** gets `{ "choice": "Castle" }` when one is pressed. It must then also be told by `wait_for_event`, as if it had been picked in the place itself.
 
 ## Code
 

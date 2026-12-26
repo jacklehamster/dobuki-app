@@ -184,6 +184,28 @@ test("connects only to Dobuki's addresses, and has buttons that need no ChatGPT"
   assert.equal(w.openai.seen.bodies.length, 0);
 });
 
+test("the page becomes a remote for what is on", async () => {
+  const w = await world((b) => (b.input.at(-1).role === "user" ? [call("show_choices")] : [say("ok")])), tv = await fakePlace({ tools: ["show_choices", "tv_status", "tv_control"], open: true });
+  closers.push(tv.close);
+  await w.go("chatgpt/start");
+  await w.post("place/start", { address: tv.url });
+  const on = async (status) => { tv.seen.status = status; return (await w.post("screens")).screens.dobuki_tv; };
+  assert.deepEqual(await on({ screen: "home" }), { title: "", keys: [], choices: [] });
+  assert.deepEqual(await on({ screen: "youtube", title: "Clip", playing: true }), { title: "Clip", keys: [0, 2, 3], choices: [] });
+  assert.deepEqual(await on({ tv: "off" }), { off: true, choices: [] });
+  assert.deepEqual(await on({ screen: "choices", title: "2 + 2?", options: ["3", "4"] }), { title: "2 + 2?", keys: [3], choices: ["3", "4"] });
+  assert.deepEqual(await w.post("place/choose", { id: "dobuki_tv", label: "4" }), {});
+  assert.equal(tv.seen.calls[0].a.option, "4"); // by its name: "4" is not the fourth
+  assert.equal((await w.post("place/choose", { id: "dobuki_tv", label: "7" })).trouble, "place_changed");
+  // What the TV tells only once goes to the model, even when the page asked first.
+  tv.seen.news = "New: a tool";
+  await w.post("screens");
+  tv.seen.news = undefined;
+  await w.post("say", { text: "A menu" });
+  await until(() => tv.seen.waiting, "shown");
+  assert.match(JSON.stringify(w.openai.seen.bodies[1].input.at(-1).output), /New: a tool/);
+});
+
 test("plays the demo's quiz to the end on the test TV", async () => {
   const w = await (await world(pretendQuiz())).ready(), tv = await testTV();
   closers.push(tv.close);
@@ -192,7 +214,10 @@ test("plays the demo's quiz to the end on the test TV", async () => {
   await w.post("say", { text: "A quiz please" });
   for (const answer of ["Jupiter", "Two", "A star"]) {
     await until(() => tv.seen.screen.options && tv.seen.screen.options.includes(answer), answer);
-    tv.pick(answer);
+    if (answer === "Two") { // from the page instead of the TV
+      assert.ok((await w.post("screens")).screens.test_tv.choices.includes("Two"));
+      await w.post("place/choose", { id: "test_tv", label: "Two" });
+    } else tv.pick(answer);
   }
   await until(() => tv.seen.screen.title === "2 out of 3!", "the result");
 });
