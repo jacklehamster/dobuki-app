@@ -16,6 +16,17 @@ This is a first version (0.1).
 
 On a Mac, the first time, you may have to allow `start-mac.command` in System Settings, Privacy & Security.
 
+## Try it without a TV, or without a plan
+
+Double-click `demo-mac.command` or `demo-windows.bat`, or run `npm run demo`. You get a small test TV in a browser page and a pretend ChatGPT, which only knows a 3-question quiz. It costs nothing and never touches your real sign-ins. One of them can be real:
+
+- `npm run demo -- --real-tv`: the real TV with the pretend ChatGPT
+- `npm run demo -- --real-chatgpt`: your ChatGPT plan with the test TV
+
+## Something does not work?
+
+Double-click `check-mac.command` or `check-windows.bat`, or run `npm run check`. It says what works and what does not, and prints no secret. `npm run check -- --ask` also asks ChatGPT one tiny question, which uses a little of your plan.
+
 ## What it uses, and what it keeps
 
 - Requests use your ChatGPT plan. Set a limit for this app in [ChatGPT's settings](https://chatgpt.com/settings/usage). No model runs while the app waits for you, only when you write or when something needs an answer.
@@ -50,7 +61,8 @@ A place is an [MCP](https://modelcontextprotocol.io) server over HTTP, at an add
 | `lib/chatgpt.js` | [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) and requests |
 | `lib/places.js` | connecting to places |
 | `lib/buddy.js` | asks, waits, reacts |
+| `tools/` | the demo, the check, and the test TV: a short example of a place |
 
-`npm test` runs everything against a stand-in for ChatGPT and for the places.
+`npm test` runs everything against a stand-in for ChatGPT and for the places, and `npm run test:start` starts the double-click files. GitHub runs both on Linux, Mac and Windows at each change.
 
 MIT license. Not affiliated with OpenAI.

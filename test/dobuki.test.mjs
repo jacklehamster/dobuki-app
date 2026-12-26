@@ -4,6 +4,9 @@ import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { testTV } from "../tools/test-tv.js";
+import { pretendQuiz } from "../tools/pretend.js";
 import { fakeOpenAI, fakePlace } from "./fakes.mjs";
 
 const call = (name, args = {}, n = Math.random()) => ({ type: "function_call", id: "fc_" + n, call_id: "call_" + n, namespace: "dobuki_tv", name, arguments: JSON.stringify(args) });
@@ -15,7 +18,7 @@ after(() => closers.forEach((f) => f()));
 let port = 18400 + Math.floor(Math.random() * 1000);
 async function world(think = () => [say("ok")]) {
   const openai = await fakeOpenAI(think), tv = await fakePlace(), home = mkdtempSync(join(tmpdir(), "dobuki-")), PORT = ++port, base = `http://127.0.0.1:${PORT}`;
-  const child = spawn(process.execPath, [new URL("../dobuki.js", import.meta.url).pathname], { env: { ...process.env, PORT, NO_BROWSER: "1", DOBUKI_HOME: home, OPENAI_ISSUER: openai.url, OPENAI_API: openai.url + "/v1", DOBUKI_TV: tv.url + "/mcp" } });
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../dobuki.js", import.meta.url))], { env: { ...process.env, PORT, NO_BROWSER: "1", DOBUKI_HOME: home, OPENAI_ISSUER: openai.url, OPENAI_API: openai.url + "/v1", DOBUKI_TV: tv.url + "/mcp" } });
   let out = "";
   child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
   closers.push(() => { child.kill(); openai.close(); tv.close(); });
@@ -179,4 +182,17 @@ test("connects only to Dobuki's addresses, and has buttons that need no ChatGPT"
   await w.post("place/press", { id: p.id, key: 0 });
   assert.deepEqual(w.tv.seen.calls, [{ name: "tv_control", a: { action: "pause", context: "Button pressed in the Dobuki app" } }]);
   assert.equal(w.openai.seen.bodies.length, 0);
+});
+
+test("plays the demo's quiz to the end on the test TV", async () => {
+  const w = await (await world(pretendQuiz())).ready(), tv = await testTV();
+  closers.push(tv.close);
+  await w.post("place/leave", { id: "dobuki_tv" });
+  await w.post("place/start", { address: tv.url });
+  await w.post("say", { text: "A quiz please" });
+  for (const answer of ["Jupiter", "Two", "A star"]) {
+    await until(() => tv.seen.screen.options && tv.seen.screen.options.includes(answer), answer);
+    tv.pick(answer);
+  }
+  await until(() => tv.seen.screen.title === "2 out of 3!", "the result");
 });

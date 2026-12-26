@@ -2,12 +2,12 @@
 import { createServer } from "node:http";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 
-const listen = (server) => new Promise((r) => server.listen(0, "127.0.0.1", () => r(`http://127.0.0.1:${server.address().port}`)));
+const listen = (server, port = 0) => new Promise((r) => server.listen(port, "127.0.0.1", () => r(`http://127.0.0.1:${server.address().port}`)));
 const read = async (req) => { let s = ""; for await (const c of req) s += c; return s; };
 const send = (res, body, code = 200) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 
-export async function fakeOpenAI(think) {
+export async function fakeOpenAI(think, { name = "Model One", port } = {}) {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const seen = { asks: [], bodies: [], refreshes: 0, revoked: 0, options: {} };
   let flow = null, url = "", refresh = "r0";
@@ -40,7 +40,7 @@ export async function fakeOpenAI(think) {
     }
     if (u.pathname === "/api/accounts/oauth/revoke") { seen.revoked++; res.writeHead(200); return res.end(); }
     if (req.headers.authorization !== "Bearer at-" + refresh) return send(res, { error: { code: "subscription_sharing_invalid_user" } }, 401);
-    if (u.pathname === "/v1/models") return send(res, { models: [{ slug: "hidden", visibility: "hide" }, { slug: "m-1", display_name: "Model One", visibility: "list" }, { slug: "m-2", display_name: "Model Two", visibility: "list" }] });
+    if (u.pathname === "/v1/models") return send(res, { models: [{ slug: "hidden", visibility: "hide" }, { slug: "m-1", display_name: name, visibility: "list" }, { slug: "m-2", display_name: "Model Two", visibility: "list" }] });
     if (u.pathname === "/v1/responses") {
       const b = JSON.parse(body);
       seen.bodies.push(b);
@@ -54,7 +54,7 @@ export async function fakeOpenAI(think) {
     }
     send(res, {}, 404);
   });
-  url = await listen(server);
+  url = await listen(server, port);
   return { url, seen, close: () => { server.closeAllConnections(); server.close(); } };
 }
 

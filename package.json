@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "dobuki": "dobuki.js" },
   "files": ["dobuki.js", "lib", "public", "README.md", "LICENSE"],
-  "scripts": { "start": "node dobuki.js", "test": "node --test test/dobuki.test.mjs" },
+  "scripts": { "start": "node dobuki.js", "demo": "node tools/demo.js", "check": "node tools/check.js", "test": "node --test test/dobuki.test.mjs", "test:start": "node test/start.mjs" },
   "engines": { "node": ">=20" },
   "homepage": "https://dobuki.tv",
   "license": "MIT"
