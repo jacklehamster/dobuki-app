@@ -1,0 +1,12 @@
+{
+  "name": "dobuki-app",
+  "version": "0.1.0",
+  "description": "Connects your own ChatGPT plan to anything Dobuki (the TV first, games and more later) and lets it react to what happens there.",
+  "type": "module",
+  "bin": { "dobuki": "dobuki.js" },
+  "files": ["dobuki.js", "lib", "public", "README.md", "LICENSE"],
+  "scripts": { "start": "node dobuki.js", "test": "node --test test/dobuki.test.mjs" },
+  "engines": { "node": ">=20" },
+  "homepage": "https://dobuki.tv",
+  "license": "MIT"
+}

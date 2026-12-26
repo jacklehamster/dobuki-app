@@ -1,1 +1,56 @@
-# dobuki-app
+# Dobuki
+
+An open-source app for your computer that connects **your own ChatGPT plan** to anything Dobuki, and lets it react to what happens there.
+
+The first place is [Dobuki TV](https://dobuki.tv), which turns any television or browser into a screen for an AI. Ask for a quiz: the question appears on the TV, you answer with the remote, and the next one comes by itself. Games and other sites can be added.
+
+This is a first version (0.1).
+
+## Start
+
+1. Install [Node.js](https://nodejs.org) 20 or later. Nothing else is needed.
+2. Double-click `start-mac.command` or `start-windows.bat`, or run `node dobuki.js`. A page opens at `http://127.0.0.1:8377`.
+3. **Connect** the TV with the code on its home screen.
+4. **Continue with ChatGPT.** You need a paid plan (Go, Plus, Pro or Business).
+5. Ask for something. Keep the program running while you use it.
+
+On a Mac, the first time, you may have to allow `start-mac.command` in System Settings, Privacy & Security.
+
+## What it uses, and what it keeps
+
+- Requests use your ChatGPT plan. Set a limit for this app in [ChatGPT's settings](https://chatgpt.com/settings/usage). No model runs while the app waits for you, only when you write or when something needs an answer.
+- It stops by itself after 30 minutes without anything, after 60 reactions in an hour, or when videos follow each other with nobody choosing.
+- ChatGPT receives what you write, what the place says (titles, choices, what is on screen when it looks) and your choices there.
+- Your sign-ins stay on your computer, in `~/.config/dobuki/credentials.json`, readable only by you. There is no Dobuki account, and nothing about ChatGPT is sent to Dobuki.
+- The page answers only to your own computer.
+
+## Make a place
+
+A place is an [MCP](https://modelcontextprotocol.io) server over HTTP, at an address on `dobuki.tv` or `dobuki.net`. Other addresses are refused, because a place's instructions are given to the model. While you make one, `http://localhost:PORT/mcp` works too. (For your own places elsewhere, change `addressOf` in `lib/places.js`.)
+
+- `initialize` gives `instructions`: what this place is, and how to use its tools.
+- `tools/list` gives its tools. ChatGPT sees them as one group per place.
+- If it needs a sign-in, it answers 401 and describes its OAuth server as MCP says (PKCE, dynamic registration).
+- To let ChatGPT react, it offers a tool named **`wait_for_event`**, with a number of `seconds` (45). It answers as soon as something happens, or after that time. Its text is one of these:
+
+```json
+{ "event": { "did": "played", "label": "e4" } }
+{ "event": { "did": "timer started" }, "answer": false }
+{ "event": { "did": "round over" }, "person": false }
+{}
+```
+
+`event` is anything that describes what happened. `"answer": false` shows it in the app without waking ChatGPT. `"person": false` means that nobody did it: after three in a row, the app stops. `{}` means that nothing happened.
+
+## Code
+
+| File | |
+|---|---|
+| `dobuki.js` | the local server and its page |
+| `lib/chatgpt.js` | [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) and requests |
+| `lib/places.js` | connecting to places |
+| `lib/buddy.js` | asks, waits, reacts |
+
+`npm test` runs everything against a stand-in for ChatGPT and for the places.
+
+MIT license. Not affiliated with OpenAI.
